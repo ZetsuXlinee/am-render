@@ -3,281 +3,258 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AM Kit — Scraper & Renderer</title>
+<title>AM Kit — Web Editor & Renderer</title>
 <style>
   :root {
-    --bg: #0f0f13; --panel: #18181f; --panel2: #22222c; --border: #2c2c3a;
+    --bg: #0a0a0e; --panel: #141419; --panel2: #1e1e26; --border: #2c2c3a;
     --text: #e0e0e8; --muted: #808090; --accent: #ff3d6e; --accent2: #00e08a;
+    --blue: #3b82f6;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
-  header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; }
-  header h1 { font-size: 15px; margin: 0; color: var(--accent); letter-spacing: 1px; }
-  header .sub { color: var(--muted); font-size: 11px; }
-  nav { display: flex; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--panel); }
-  nav button { background: transparent; border: 0; color: var(--muted); padding: 12px 20px; cursor: pointer; font-family: inherit; font-size: 13px; border-bottom: 2px solid transparent; transition: all .15s; }
+  body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+  
+  /* HEADER & NAV */
+  header { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; background: var(--panel); z-index: 10; }
+  header h1 { font-size: 16px; margin: 0; color: var(--accent); letter-spacing: 1px; font-weight: 800; }
+  nav { display: flex; background: var(--panel); border-bottom: 1px solid var(--border); z-index: 10; }
+  nav button { background: transparent; border: 0; color: var(--muted); padding: 12px 24px; cursor: pointer; font-size: 13px; font-weight: 600; border-bottom: 2px solid transparent; }
   nav button:hover { color: var(--text); }
   nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
-  main { padding: 20px; max-width: 1200px; }
-  section { display: none; }
-  section.active { display: block; }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-  label { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
-  input[type=text], textarea, select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 4px; font-family: inherit; font-size: 12px; outline: none; }
-  input[type=text]:focus, textarea:focus, select:focus { border-color: var(--accent); }
-  textarea { resize: vertical; min-height: 80px; }
-  button.btn { background: var(--accent); color: #fff; border: 0; padding: 9px 18px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; transition: filter .15s; }
-  button.btn:hover { filter: brightness(1.15); }
-  button.btn:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
-  button.btn.alt { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
-  button.btn.green { background: var(--accent2); color: #0a0a0a; }
-  .row { display: flex; gap: 12px; }
-  .row > * { flex: 1; }
-  .log { background: #08080c; border: 1px solid var(--border); border-radius: 4px; padding: 10px; max-height: 260px; overflow-y: auto; font-size: 11.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+
+  /* LAYOUT */
+  .tab-content { display: none; flex: 1; overflow: hidden; }
+  .tab-content.active { display: flex; flex-direction: column; }
+
+  /* SCRAPER UI */
+  #scraper-ui { padding: 20px; max-width: 800px; margin: 0 auto; overflow-y: auto; width: 100%; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+  label { display: block; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; margin-bottom: 8px; }
+  textarea, input[type=text], select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 6px; font-family: inherit; outline: none; }
+  textarea:focus, input:focus { border-color: var(--accent); }
+  .btn { background: var(--accent); color: #fff; border: 0; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.alt { background: var(--panel2); border: 1px solid var(--border); color: var(--text); }
+  .btn.green { background: var(--accent2); color: #000; }
+  .log { background: #000; border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-family: monospace; font-size: 12px; height: 150px; overflow-y: auto; color: #ccc; }
   .log .ok { color: var(--accent2); }
-  .log .err { color: #ff5577; }
-  .log .info { color: #6ab0ff; }
-  .log .warn { color: #ffcc55; }
-  .result-item { background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .result-item a { color: var(--accent2); text-decoration: none; font-size: 12px; word-break: break-all; }
-  #preview-wrap { position: relative; background: #000; border-radius: 4px; overflow: hidden; display: flex; justify-content: center; align-items: center; min-height: 200px; }
-  #preview { max-width: 100%; max-height: 520px; display: block; }
-  #progress { background: var(--bg); border-radius: 4px; height: 6px; overflow: hidden; margin-top: 10px; }
-  #progress > div { height: 100%; background: var(--accent); width: 0%; transition: width .1s linear; }
-  .file-info { background: var(--panel2); padding: 8px 12px; border-radius: 4px; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
-  .file-info b { color: var(--text); }
-  .tag { display: inline-block; background: var(--border); padding: 2px 8px; border-radius: 3px; font-size: 10px; margin-right: 6px; color: var(--muted); }
-  .asset-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; background: var(--bg); padding: 8px; border-radius: 4px; border: 1px solid var(--border); }
-  .asset-row span { flex: 1; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .asset-row input[type=file] { font-size: 10px; }
+  .log .err { color: var(--accent); }
+
+  /* EDITOR UI */
+  #editor-ui { display: flex; flex: 1; overflow: hidden; }
+  
+  /* Sidebar */
+  .sidebar { width: 280px; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .sidebar-header { padding: 16px; border-bottom: 1px solid var(--border); font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; }
+  .layer-list { flex: 1; overflow-y: auto; padding: 10px; }
+  .layer-item { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .layer-item .name { font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .layer-item input[type=file] { font-size: 10px; width: 100%; color: var(--muted); }
+  
+  /* Workspace */
+  .workspace { flex: 1; display: flex; flex-direction: column; background: #000; position: relative; }
+  .canvas-container { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 20px; }
+  canvas { max-width: 100%; max-height: 100%; box-shadow: 0 4px 20px rgba(0,0,0,0.5); background: #111; }
+  
+  /* Bottom Bar (Timeline) */
+  .bottombar { height: 80px; background: var(--panel); border-top: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 16px; }
+  .time-controls { display: flex; align-items: center; gap: 12px; flex: 1; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .time-display { font-family: monospace; font-size: 12px; color: var(--accent); background: #000; padding: 4px 8px; border-radius: 4px; }
+
+  /* Empty State */
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--muted); text-align: center; }
+  .empty-state input[type=file] { display: none; }
+  .empty-state .btn { margin-top: 16px; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>AM KIT</h1>
-  <span class="sub">scraper + renderer · client-side only</span>
 </header>
 
 <nav>
   <button data-tab="scraper" class="active">Scraper</button>
-  <button data-tab="renderer">Renderer</button>
+  <button data-tab="editor">Editor & Render</button>
 </nav>
 
-<main>
-<section id="scraper" class="active">
-  <div class="panel">
-    <label>Share URL(s) — satu per baris</label>
-    <textarea id="scrape-urls" placeholder="https://alightcreative.com/am/share/u/XXX/p/YYY"></textarea>
-    <div class="row" style="margin-top: 12px;">
-      <div>
-        <label>CORS Proxy</label>
-        <select id="scrape-proxy">
-          <option value="/api/proxy?url=">self-hosted (api/proxy)</option>
+<div id="scraper" class="tab-content active">
+  <div id="scraper-ui">
+    <div class="panel">
+      <label>Share URL (Alight Motion)</label>
+      <textarea id="scrape-urls" rows="3" placeholder="https://alightcreative.com/am/share/u/XXX/p/YYY"></textarea>
+      <div style="display:flex; gap:12px; margin-top:12px;">
+        <select id="scrape-proxy" style="flex:1;">
+          <option value="/api/proxy?url=">Self-hosted Proxy (Vercel)</option>
           <option value="https://corsproxy.io/?">corsproxy.io</option>
           <option value="https://api.allorigins.win/raw?url=">allorigins</option>
         </select>
+        <button class="btn" id="scrape-go">Download Project</button>
       </div>
-      <div style="flex: 0 0 auto;">
-        <label>&nbsp;</label>
-        <button class="btn" id="scrape-go">Resolve & Download</button>
+    </div>
+    <div class="panel">
+      <label>Log</label>
+      <div id="scrape-log" class="log"></div>
+    </div>
+  </div>
+</div>
+
+<div id="editor" class="tab-content">
+  <!-- Jika belum ada file -->
+  <div class="empty-state" id="editor-empty">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom:16px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+    <h2>Belum ada project</h2>
+    <p>Download dari Scraper, atau upload file .xml / .amproj manual.</p>
+    <label class="btn" for="file-upload">Upload File</label>
+    <input type="file" id="file-upload" accept=".xml,.amproj,application/zip,text/xml">
+  </div>
+
+  <!-- Workspace Editor -->
+  <div id="editor-ui" style="display: none;">
+    <div class="sidebar">
+      <div class="sidebar-header">Layers / Assets</div>
+      <div class="layer-list" id="layer-list">
+        <!-- Diisi via JS -->
+      </div>
+    </div>
+    
+    <div class="workspace">
+      <div class="canvas-container">
+        <canvas id="preview-canvas"></canvas>
+      </div>
+      <div class="bottombar">
+        <button class="btn alt" id="play-btn" style="width:40px; padding:0; height:36px;">▶</button>
+        <div class="time-controls">
+          <input type="range" id="timeline" min="0" max="100" value="0" step="0.1">
+          <div class="time-display" id="time-display">0.00s / 0.00s</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn alt" id="export-png">Save PNG</button>
+          <button class="btn green" id="export-video">Render Video HD</button>
+        </div>
       </div>
     </div>
   </div>
-  <div class="panel">
-    <label>Hasil</label>
-    <div id="scrape-results" style="min-height: 40px;"></div>
-  </div>
-  <div class="panel">
-    <label>Log</label>
-    <div id="scrape-log" class="log"></div>
-  </div>
-</section>
-
-<section id="renderer">
-  <div class="panel">
-    <label>File project — .xml atau .amproj (ZIP)</label>
-    <input type="file" id="render-file" accept=".xml,.amproj,application/zip,text/xml">
-    <div id="render-info" class="file-info" style="display: none;"></div>
-  </div>
-
-  <div class="panel" id="asset-replacer" style="display: none;">
-    <label>Ganti Gambar (Image Replacer)</label>
-    <div id="asset-list"></div>
-  </div>
-
-  <div class="panel">
-    <label>Preview & Render</label>
-    <div id="preview-wrap">
-      <canvas id="preview" width="540" height="960"></canvas>
-    </div>
-    <div id="progress"><div></div></div>
-    <div class="row" style="margin-top: 12px;">
-      <div>
-        <label>FPS</label>
-        <input type="text" id="render-fps" value="30">
-      </div>
-      <div>
-        <label>Format</label>
-        <select id="render-format">
-          <option value="video/mp4">mp4 (h264)</option>
-          <option value="video/webm;codecs=vp9">webm (vp9)</option>
-          <option value="video/webm;codecs=vp8">webm (vp8)</option>
-        </select>
-      </div>
-    </div>
-    <div class="row" style="margin-top: 12px;">
-      <div style="flex: 0 0 auto;">
-        <button class="btn alt" id="render-png" disabled>Save Frame (PNG)</button>
-      </div>
-      <div style="flex: 0 0 auto;">
-        <button class="btn green" id="render-go" disabled>Render Video HD</button>
-      </div>
-    </div>
-    <div id="render-status" style="margin-top: 8px; color: var(--muted); font-size: 11px;"></div>
-  </div>
-
-  <div class="panel">
-    <label>Log</label>
-    <div id="render-log" class="log"></div>
-  </div>
-</section>
-</main>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-function $(id) { return document.getElementById(id); }
-function log(el, msg, cls = '') {
+// ==========================================
+// UTILS & NAVIGATION
+// ==========================================
+const $ = id => document.getElementById(id);
+const log = (msg, cls = '') => {
+  const el = $('scrape-log');
   const line = document.createElement('div');
   line.className = cls; line.textContent = msg;
   el.appendChild(line); el.scrollTop = el.scrollHeight;
-}
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 document.querySelectorAll('nav button').forEach(b => {
-  b.addEventListener('click', () => {
+  b.onclick = () => {
     document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
-    document.querySelectorAll('section').forEach(x => x.classList.remove('active'));
-    b.classList.add('active'); $(b.dataset.tab).classList.add('active');
-  });
+    document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    $(b.dataset.tab).classList.add('active');
+  };
 });
 
-/* ═══════════════════════════════════════════════════════════════
-   SCRAPER LOGIC (REAL HTML PARSING)
-   ═══════════════════════════════════════════════════════════════ */
-async function fetchViaProxy(url, proxy) {
-  const target = proxy + encodeURIComponent(url);
-  const r = await fetch(target);
-  if (!r.ok) throw new Error(`proxy HTTP ${r.status}`);
-  return r.text();
+// ==========================================
+// SCRAPER LOGIC (API ENDPOINT BYPASS)
+// ==========================================
+async function fetchProxy(url, proxy) {
+  const res = await fetch(proxy + encodeURIComponent(url));
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.text();
 }
 
-function extractUrlsFromObj(obj) {
-    let urls = [];
-    for (let key in obj) {
-        if (typeof obj[key] === 'string' && obj[key].startsWith('http')) {
-            const u = obj[key].replace(/\\/g, ''); // Hapus escape backslash
-            if (u.includes('.amproj') || u.includes('.xml')) {
-                urls.push(u);
-            }
-        } else if (typeof obj[key] === 'object' && obj[key] !== null) {
-            urls = urls.concat(extractUrlsFromObj(obj[key]));
-        }
-    }
-    return urls;
-}
-
-$('scrape-go').addEventListener('click', async () => {
+$('scrape-go').onclick = async () => {
   const urls = $('scrape-urls').value.split('\n').map(s => s.trim()).filter(Boolean);
   const proxy = $('scrape-proxy').value;
-  const logEl = $('scrape-log'); const resEl = $('scrape-results');
   if (!urls.length) return;
-  logEl.innerHTML = ''; resEl.innerHTML = ''; $('scrape-go').disabled = true;
+  
+  $('scrape-go').disabled = true;
+  $('scrape-log').innerHTML = '';
 
   for (let i = 0; i < urls.length; i++) {
     const url = urls[i];
-    log(logEl, `[${i + 1}/${urls.length}] Mengambil halaman...`, 'info');
+    log(`[${i+1}/${urls.length}] Memproses URL...`, 'info');
     
     try {
-        const html = await fetchViaProxy(url, proxy);
-        let targetUrl = null;
+      // Extract UserID & ProjectID
+      const m = /\/am\/share\/u\/([^\/]+)\/p\/([^\/?]+)/.exec(url);
+      if (!m) { log('Format URL tidak valid.', 'err'); continue; }
+      const userId = m[1], projectId = m[2];
 
-        // 1. Coba parse dari JSON Next.js
-        const nextDataMatch = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
-        if (nextDataMatch) {
-            try {
-                const json = JSON.parse(nextDataMatch[1]);
-                const found = extractUrlsFromObj(json);
-                if (found.length > 0) targetUrl = found[0];
-            } catch (e) { /* Abaikan error JSON */ }
-        }
+      let targetUrl = null;
 
-        // 2. Fallback: Cari URL Firebase di HTML mentah
-        if (!targetUrl) {
-            const fbRegex = /(https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]+)/g;
-            let match;
-            while ((match = fbRegex.exec(html)) !== null) {
-                let u = match[1].replace(/\\/g, '');
-                // Skip thumbnail / gambar
-                if (/\.(jpg|jpeg|png|webp|gif)/i.test(u) || u.includes('thumb')) continue;
-                targetUrl = u;
-                break;
-            }
-        }
+      // 1. Coba tembak API JSON Alight Motion (bypass HTML SPA)
+      log('Mencoba endpoint API internal...');
+      try {
+        const apiUrl = `https://alightcreative.com/api/v2/share/u/${userId}/p/${projectId}`;
+        const jsonStr = await fetchProxy(apiUrl, proxy);
+        const json = JSON.parse(jsonStr);
+        // Cari URL file di dalam response JSON
+        const findUrl = (obj) => {
+          for (let k in obj) {
+            if (typeof obj[k] === 'string' && obj[k].startsWith('http') && (obj[k].includes('.amproj') || obj[k].includes('.xml'))) return obj[k];
+            if (typeof obj[k] === 'object') { const r = findUrl(obj[k]); if (r) return r; }
+          }
+          return null;
+        };
+        targetUrl = findUrl(json);
+        if (targetUrl) log('URL ditemukan via API!', 'ok');
+      } catch (e) {
+        log('API internal gagal/tidak merespon.', 'warn');
+      }
 
-        if (!targetUrl) {
-            log(logEl, '  [x] Gagal menemukan link file project di dalam halaman.', 'err');
-            continue;
-        }
+      // 2. Fallback: Tebak Firebase URL
+      if (!targetUrl) {
+        log('Fallback ke Firebase Storage...');
+        targetUrl = `https://firebasestorage.googleapis.com/v0/b/alight-creative.appspot.com/o/share%2Fu%2F${userId}%2Fp%2F${projectId}%2Fproject.amproj?alt=media`;
+      }
 
-        // Bersihkan URL Firebase biar bisa didownload
-        if (targetUrl.includes('firebasestorage') && !targetUrl.includes('alt=media')) {
-            targetUrl += (targetUrl.includes('?') ? '&' : '?') + 'alt=media';
-        }
-
-        log(logEl, `  Link ditemukan! Mengunduh...`, 'ok');
-        
-        const m = /\/am\/share\/u\/([^\/]+)\/p\/([^\/?]+)/.exec(url);
-        const projectId = m ? m[2] : 'project';
-        const isXml = targetUrl.includes('.xml');
-        const fname = isXml ? `${projectId}.xml` : `${projectId}.amproj`;
-
-        const finalProxyUrl = proxy + encodeURIComponent(targetUrl);
-        const r = await fetch(finalProxyUrl);
-        if (!r.ok) throw new Error(`download HTTP ${r.status}`);
-        const blob = await r.blob();
-
-        if (blob.size < 100 || blob.type === 'text/html') throw new Error('File corrupt / bukan amproj');
-
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = fname;
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-        
-        log(logEl, `  Berhasil disimpan: ${fname} (${(blob.size / 1024).toFixed(1)} KB)`, 'ok');
-        
-        const item = document.createElement('div');
-        item.className = 'result-item';
-        item.innerHTML = `<span>${fname}</span> <span style="color:var(--accent2)">✓ Sukses</span>`;
-        resEl.appendChild(item);
-
+      // Download Blob
+      log(`Mengunduh file...`);
+      const dlUrl = proxy + encodeURIComponent(targetUrl);
+      const res = await fetch(dlUrl);
+      if (!res.ok) throw new Error(`Gagal (HTTP ${res.status})`);
+      const blob = await res.blob();
+      
+      if (blob.size < 500 || blob.type === 'text/html') throw new Error('File corrupt/bukan project');
+      
+      // Auto Save
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `preset_${projectId}.amproj`;
+      a.click();
+      log(`Berhasil! Cek folder Download HP/PC lu.`, 'ok');
+      
     } catch (err) {
-        log(logEl, `  [x] ${err.message}`, 'err');
+      log(`[x] ${err.message}. Link mungkin private/bot-protected.`, 'err');
     }
-    await sleep(400);
   }
-  log(logEl, '── done ──', 'info'); $('scrape-go').disabled = false;
-});
+  $('scrape-go').disabled = false;
+};
 
-/* ═══════════════════════════════════════════════════════════════
-   RENDERER LOGIC & UI
-   ═══════════════════════════════════════════════════════════════ */
-const state = { project: null, assetMap: {}, loaded: false };
-const assetImgCache = new Map();
-let ctx = null;
+// ==========================================
+// EDITOR LOGIC & RENDERER
+// ==========================================
+const state = {
+  project: null,
+  assetMap: {},
+  imgCache: new Map(),
+  isPlaying: false,
+  playTime: 0,
+  reqId: null,
+  ctx: null,
+  canvas: $('preview-canvas')
+};
 
+// XML Parser
 function childNum(el, tag, def = 0) {
-  if (!el) return def;
   const c = el.getElementsByTagName(tag)[0];
   return (c && c.textContent) ? parseFloat(c.textContent) || def : def;
 }
@@ -296,15 +273,22 @@ function parseXML(xmlText) {
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
   if (doc.querySelector('parsererror')) throw new Error('XML parse error');
   const root = doc.documentElement;
-  const proj = { width: childNum(root, 'width', 1080), height: childNum(root, 'height', 1920), duration: childNum(root, 'duration', 5), bg: [0,0,0,255], layers: [] };
-  const bgEl = root.getElementsByTagName('background')[0];
-  if (bgEl && bgEl.textContent) {
-    const p = bgEl.textContent.trim().split(/\s+/).map(Number);
-    if (p.length === 3) p.push(255);
-    if (p.length >= 4) proj.bg = p.slice(0, 4);
-  }
+  const proj = {
+    width: childNum(root, 'width', 1080),
+    height: childNum(root, 'height', 1920),
+    duration: childNum(root, 'duration', 5),
+    bg: [10, 10, 15, 255],
+    layers: []
+  };
+  
   for (const lay of root.getElementsByTagName('layer')) {
-    const l = { name: lay.getAttribute('name') || 'layer', start: childNum(lay, 'start', 0), end: childNum(lay, 'end', proj.duration), src: null, color: [255,255,255,255], anchor: [0,0], position: [], scale: [], rotation: [], opacity: [] };
+    const l = {
+      name: lay.getAttribute('name') || 'Layer',
+      start: childNum(lay, 'start', 0),
+      end: childNum(lay, 'end', proj.duration),
+      src: null, color: [255,255,255,255], anchor: [0,0],
+      position: [], scale: [], rotation: [], opacity: []
+    };
     const srcEl = lay.getElementsByTagName('src')[0];
     if (srcEl && srcEl.textContent) l.src = srcEl.textContent.trim();
     const colEl = lay.getElementsByTagName('color')[0];
@@ -313,8 +297,6 @@ function parseXML(xmlText) {
       if (p.length === 3) p.push(255);
       if (p.length >= 4) l.color = p.slice(0, 4);
     }
-    const ancEl = lay.getElementsByTagName('anchor')[0];
-    if (ancEl) l.anchor = [childNum(ancEl, 'x', 0), childNum(ancEl, 'y', 0)];
     const tr = lay.getElementsByTagName('transform')[0];
     if (tr) {
       l.position = parseKeyframes(tr.getElementsByTagName('position')[0]);
@@ -327,6 +309,7 @@ function parseXML(xmlText) {
   return proj;
 }
 
+// Easing & Interpolation
 function ease(t, kind) {
   t = Math.max(0, Math.min(1, t));
   if (kind === 'step') return t < 1 ? 0 : 1;
@@ -349,34 +332,41 @@ function interp(kfs, t, def) {
   return kfs[kfs.length - 1].value;
 }
 
+// Image Loader
 function loadImage(src) {
   if (!src) return Promise.resolve(null);
   const resolved = state.assetMap[src] || src;
   return new Promise((res) => {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload  = () => { assetImgCache.set(src, img); res(img); };
-    img.onerror = () => { assetImgCache.set(src, 'failed'); res(null); };
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { state.imgCache.set(src, img); res(img); };
+    img.onerror = () => { state.imgCache.set(src, 'failed'); res(null); };
     img.src = resolved;
   });
 }
 
-function drawFrame(proj, t) {
-  const { width: W, height: H, bg } = proj;
+// Render Frame
+function drawFrame(t) {
+  if (!state.project || !state.ctx) return;
+  const { width: W, height: H, bg } = state.project;
+  const ctx = state.ctx;
+  
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   ctx.fillStyle = `rgba(${bg[0]},${bg[1]},${bg[2]},${bg[3] / 255})`;
   ctx.fillRect(0, 0, W, H);
 
-  for (const layer of proj.layers) {
+  for (const layer of state.project.layers) {
     if (t < layer.start || t > layer.end) continue;
+    
     const [px, py] = interp(layer.position, t, [W / 2, H / 2]);
     const [sx, sy] = interp(layer.scale, t, [1, 1]);
-    const rot      = interp(layer.rotation, t, [0])[0] || 0;
-    const alpha    = interp(layer.opacity, t, [1])[0] ?? 1;
-    const img = assetImgCache.get(layer.src);
+    const rot = interp(layer.rotation, t, [0])[0] || 0;
+    const alpha = interp(layer.opacity, t, [1])[0] ?? 1;
+    const img = state.imgCache.get(layer.src);
     
-    const w = img && img !== 'failed' ? img.width * sx : 200 * sx;
-    const h = img && img !== 'failed' ? img.height * sy : 200 * sy;
+    const w = (img && img !== 'failed') ? img.width * sx : 200 * sx;
+    const h = (img && img !== 'failed') ? img.height * sy : 200 * sy;
 
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
@@ -394,25 +384,17 @@ function drawFrame(proj, t) {
   }
 }
 
-$('render-file').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const logEl = $('render-log'); const infoEl = $('render-info'); const statusEl = $('render-status');
-  const assetPanel = $('asset-replacer'); const assetList = $('asset-list');
-  
-  logEl.innerHTML = ''; infoEl.style.display = 'none'; assetPanel.style.display = 'none';
-  $('render-go').disabled = true; $('render-png').disabled = true; state.loaded = false;
-  state.assetMap = {}; assetImgCache.clear();
-
+// Main File Handler
+async function handleFile(file) {
+  const logEl = $('scrape-log'); // Reusing log element
   try {
     let xmlText = null;
     if (file.name.toLowerCase().endsWith('.xml')) {
       xmlText = await file.text();
-      log(logEl, `loaded xml: ${file.name}`, 'ok');
     } else if (file.name.toLowerCase().endsWith('.amproj')) {
-      log(logEl, `unpacking amproj...`, 'info');
       const zip = await JSZip.loadAsync(await file.arrayBuffer());
       let xmlFile = null;
+      
       for (const name of Object.keys(zip.files)) {
         if (zip.files[name].dir) continue;
         if (/\.xml$/i.test(name)) xmlFile = zip.files[name];
@@ -422,116 +404,169 @@ $('render-file').addEventListener('change', async (e) => {
           state.assetMap[name.split('/').pop()] = state.assetMap[name];
         }
       }
-      if (!xmlFile) throw new Error('File xml tidak ditemukan di dalam .amproj');
+      if (!xmlFile) throw new Error('XML tidak ditemukan dalam ZIP');
       xmlText = await xmlFile.async('string');
-      log(logEl, `  assets loaded: ${Object.keys(state.assetMap).length}`, 'ok');
-    } else { throw new Error('Format harus .xml atau .amproj'); }
-
-    const proj = parseXML(xmlText);
-    state.project = proj;
-
-    infoEl.style.display = 'block';
-    infoEl.innerHTML = `<span class="tag">${file.name}</span> <b>${proj.width}×${proj.height}</b> · <b>${proj.duration.toFixed(2)}s</b> · <b>${proj.layers.length}</b> layer`;
-
-    const srcs = new Set(proj.layers.map(l => l.src).filter(Boolean));
-    for (const s of srcs) await loadImage(s);
-
-    assetList.innerHTML = '';
-    if (srcs.size > 0) {
-      assetPanel.style.display = 'block';
-      for (const src of srcs) {
-        const row = document.createElement('div');
-        row.className = 'asset-row';
-        row.innerHTML = `<span title="${src}">${src}</span> <input type="file" accept="image/*">`;
-        row.querySelector('input').addEventListener('change', async (ev) => {
-          const f = ev.target.files[0]; if (!f) return;
-          const url = URL.createObjectURL(f);
-          state.assetMap[src] = url;
-          await loadImage(src);
-          log(logEl, `  Ganti gambar: ${src}`, 'ok');
-          drawFrame(proj, 0);
-        });
-        assetList.appendChild(row);
-      }
+    } else {
+      throw new Error('Format harus .xml atau .amproj');
     }
 
-    const canvas = $('preview');
-    canvas.width = proj.width; canvas.height = proj.height;
-    ctx = canvas.getContext('2d');
-    drawFrame(proj, 0);
+    state.project = parseXML(xmlText);
+    state.canvas.width = state.project.width;
+    state.canvas.height = state.project.height;
+    state.ctx = state.canvas.getContext('2d');
 
-    $('render-go').disabled = false; $('render-png').disabled = false;
-    state.loaded = true; statusEl.textContent = 'siap';
-    log(logEl, '── siap render ──', 'info');
+    // Preload Images
+    const srcs = new Set(state.project.layers.map(l => l.src).filter(Boolean));
+    for (const s of srcs) await loadImage(s);
 
+    // Setup UI
+    $('editor-empty').style.display = 'none';
+    $('editor-ui').style.display = 'flex';
+    $('timeline').max = state.project.duration;
+    $('time-display').textContent = `0.00s / ${state.project.duration.toFixed(2)}s`;
+    
+    buildLayerList(srcs);
+    drawFrame(0);
+    
   } catch (err) {
-    log(logEl, '[x] ' + err.message, 'err');
-    statusEl.textContent = 'Error: ' + err.message;
+    alert('Gagal load file: ' + err.message);
   }
-});
-
-$('render-png').addEventListener('click', () => {
-  if (!state.loaded) return;
-  const canvas = $('preview');
-  const a = document.createElement('a');
-  a.href = canvas.toDataURL('image/png');
-  a.download = `frame_${Date.now()}.png`;
-  a.click();
-  log($('render-log'), 'Frame PNG disimpan.', 'ok');
-});
-
-function pickMimeType(pref) {
-  if (pref && MediaRecorder.isTypeSupported(pref)) return pref;
-  const list = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-  for (const m of list) if (MediaRecorder.isTypeSupported(m)) return m;
-  return '';
 }
 
-$('render-go').addEventListener('click', async () => {
-  const logEl = $('render-log'); const statusEl = $('render-status');
-  const progEl = $('progress').firstElementChild; const btn = $('render-go');
-  if (!state.loaded || !state.project) return;
+// Build Sidebar Layer List
+function buildLayerList(srcs) {
+  const list = $('layer-list');
+  list.innerHTML = '';
+  
+  if (srcs.size === 0) {
+    list.innerHTML = '<div style="color:var(--muted); font-size:12px; text-align:center; padding:20px;">Tidak ada gambar dalam preset ini.</div>';
+    return;
+  }
 
-  const proj = state.project;
-  const fps = Math.max(1, Math.min(60, parseInt($('render-fps').value) || 30));
-  const mime = pickMimeType($('render-format').value);
-  if (!mime) return log(logEl, '[x] Browser tidak support MediaRecorder', 'err');
+  for (const src of srcs) {
+    const item = document.createElement('div');
+    item.className = 'layer-item';
+    item.innerHTML = `
+      <div class="name" title="${src}">${src}</div>
+      <input type="file" accept="image/*" title="Ganti Gambar">
+    `;
+    item.querySelector('input').onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      state.assetMap[src] = URL.createObjectURL(f);
+      await loadImage(src);
+      drawFrame(state.playTime);
+    };
+    list.appendChild(item);
+  }
+}
 
-  log(logEl, `Rendering...`, 'info');
-  btn.disabled = true; statusEl.textContent = 'rendering...'; progEl.style.width = '0%';
+// Event Listeners for File Upload
+$('file-upload').onchange = (e) => {
+  if (e.target.files[0]) handleFile(e.target.files[0]);
+};
 
-  const canvas = $('preview');
-  const stream = canvas.captureStream(0);
+// Playback Logic
+function updateTimeline() {
+  if (!state.project) return;
+  $('timeline').value = state.playTime;
+  $('time-display').textContent = `${state.playTime.toFixed(2)}s / ${state.project.duration.toFixed(2)}s`;
+}
+
+$('timeline').oninput = (e) => {
+  state.playTime = parseFloat(e.target.value);
+  drawFrame(state.playTime);
+  updateTimeline();
+};
+
+$('play-btn').onclick = () => {
+  if (!state.project) return;
+  if (state.isPlaying) {
+    state.isPlaying = false;
+    $('play-btn').textContent = '▶';
+    cancelAnimationFrame(state.reqId);
+  } else {
+    state.isPlaying = true;
+    $('play-btn').textContent = '⏸';
+    let lastTime = performance.now();
+    
+    const loop = (now) => {
+      if (!state.isPlaying) return;
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      
+      state.playTime += dt;
+      if (state.playTime > state.project.duration) state.playTime = 0;
+      
+      drawFrame(state.playTime);
+      updateTimeline();
+      state.reqId = requestAnimationFrame(loop);
+    };
+    state.reqId = requestAnimationFrame(loop);
+  }
+};
+
+// Export PNG
+$('export-png').onclick = () => {
+  if (!state.project) return;
+  const a = document.createElement('a');
+  a.href = state.canvas.toDataURL('image/png');
+  a.download = `frame_${Date.now()}.png`;
+  a.click();
+};
+
+// Export Video (HD)
+$('export-video').onclick = async () => {
+  if (!state.project) return;
+  const btn = $('export-video');
+  const originalText = btn.textContent;
+  btn.textContent = 'Rendering... 0%';
+  btn.disabled = true;
+
+  // Setup stream
+  const stream = state.canvas.captureStream(0);
   const track = stream.getVideoTracks()[0];
   const chunks = [];
   
+  // Use high bitrate for HD
+  const mime = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
   const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 20_000_000 });
-  recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-  const done = new Promise((res) => { recorder.onstop = res; });
-
+  
+  recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  const done = new Promise(res => { recorder.onstop = res; });
+  
   recorder.start();
-  const totalFrames = Math.max(1, Math.round(proj.duration * fps));
-  const frameMs = 1000 / fps;
 
+  const fps = 30;
+  const totalFrames = Math.round(state.project.duration * fps);
+  
   for (let i = 0; i < totalFrames; i++) {
-    drawFrame(proj, i / fps);
+    const t = i / fps;
+    drawFrame(t);
     if (track.requestFrame) track.requestFrame();
-    progEl.style.width = ((i + 1) / totalFrames * 100).toFixed(1) + '%';
-    await sleep(Math.max(1, frameMs * 0.5));
+    
+    // Update UI
+    if (i % 10 === 0) {
+      const pct = Math.round((i / totalFrames) * 100);
+      btn.textContent = `Rendering... ${pct}%`;
+      await sleep(10); // Yield to UI
+    }
   }
 
-  recorder.stop(); await done; track.stop();
+  recorder.stop();
+  await done;
+  track.stop();
 
   const blob = new Blob(chunks, { type: mime });
   const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-  const outName = `render_${Date.now()}.${ext}`;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = outName;
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  a.href = URL.createObjectURL(blob);
+  a.download = `video_${Date.now()}.${ext}`;
+  a.click();
 
-  log(logEl, `Done: ${outName} (${(blob.size / 1024 / 1024).toFixed(2)} MB)`, 'ok');
-  statusEl.textContent = `selesai`; progEl.style.width = '100%'; btn.disabled = false;
-});
+  btn.textContent = originalText;
+  btn.disabled = false;
+};
 </script>
 </body>
 </html>
