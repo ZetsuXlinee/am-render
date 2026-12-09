@@ -6,108 +6,48 @@
 <title>AM Kit — Scraper & Renderer</title>
 <style>
   :root {
-    --bg: #0f0f13;
-    --panel: #18181f;
-    --panel2: #22222c;
-    --border: #2c2c3a;
-    --text: #e0e0e8;
-    --muted: #808090;
-    --accent: #ff3d6e;
-    --accent2: #00e08a;
+    --bg: #0f0f13; --panel: #18181f; --panel2: #22222c; --border: #2c2c3a;
+    --text: #e0e0e8; --muted: #808090; --accent: #ff3d6e; --accent2: #00e08a;
   }
   * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--bg); color: var(--text);
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 13px;
-  }
-  header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; gap: 16px;
-  }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+  header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; }
   header h1 { font-size: 15px; margin: 0; color: var(--accent); letter-spacing: 1px; }
   header .sub { color: var(--muted); font-size: 11px; }
-  nav {
-    display: flex; padding: 0 20px;
-    border-bottom: 1px solid var(--border);
-    background: var(--panel);
-  }
-  nav button {
-    background: transparent; border: 0; color: var(--muted);
-    padding: 12px 20px; cursor: pointer; font-family: inherit; font-size: 13px;
-    border-bottom: 2px solid transparent; transition: all .15s;
-  }
+  nav { display: flex; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--panel); }
+  nav button { background: transparent; border: 0; color: var(--muted); padding: 12px 20px; cursor: pointer; font-family: inherit; font-size: 13px; border-bottom: 2px solid transparent; transition: all .15s; }
   nav button:hover { color: var(--text); }
   nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
   main { padding: 20px; max-width: 1200px; }
   section { display: none; }
   section.active { display: block; }
-  .panel {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 8px; padding: 16px; margin-bottom: 16px;
-  }
-  label {
-    display: block; color: var(--muted); font-size: 11px;
-    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;
-  }
-  input[type=text], textarea, select {
-    width: 100%; background: var(--bg); border: 1px solid var(--border);
-    color: var(--text); padding: 8px 10px; border-radius: 4px;
-    font-family: inherit; font-size: 12px; outline: none;
-  }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  label { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  input[type=text], textarea, select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 4px; font-family: inherit; font-size: 12px; outline: none; }
   input[type=text]:focus, textarea:focus, select:focus { border-color: var(--accent); }
   textarea { resize: vertical; min-height: 80px; }
-  button.btn {
-    background: var(--accent); color: #fff; border: 0; padding: 9px 18px;
-    border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px;
-    font-weight: 600; letter-spacing: 0.5px; transition: filter .15s;
-  }
+  button.btn { background: var(--accent); color: #fff; border: 0; padding: 9px 18px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; transition: filter .15s; }
   button.btn:hover { filter: brightness(1.15); }
   button.btn:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
-  button.btn.alt {
-    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
-  }
+  button.btn.alt { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
   button.btn.green { background: var(--accent2); color: #0a0a0a; }
   .row { display: flex; gap: 12px; }
   .row > * { flex: 1; }
-  .log {
-    background: #08080c; border: 1px solid var(--border); border-radius: 4px;
-    padding: 10px; max-height: 260px; overflow-y: auto; font-size: 11.5px;
-    line-height: 1.6; white-space: pre-wrap; word-break: break-all;
-  }
+  .log { background: #08080c; border: 1px solid var(--border); border-radius: 4px; padding: 10px; max-height: 260px; overflow-y: auto; font-size: 11.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
   .log .ok { color: var(--accent2); }
   .log .err { color: #ff5577; }
   .log .info { color: #6ab0ff; }
   .log .warn { color: #ffcc55; }
-  .result-item {
-    background: var(--panel2); border: 1px solid var(--border);
-    border-radius: 4px; padding: 10px 12px; margin-bottom: 8px;
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  }
+  .result-item { background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .result-item a { color: var(--accent2); text-decoration: none; font-size: 12px; word-break: break-all; }
-  .result-item a:hover { text-decoration: underline; }
-  #preview-wrap {
-    position: relative; background: #000; border-radius: 4px; overflow: hidden;
-    display: flex; justify-content: center; align-items: center; min-height: 200px;
-  }
+  #preview-wrap { position: relative; background: #000; border-radius: 4px; overflow: hidden; display: flex; justify-content: center; align-items: center; min-height: 200px; }
   #preview { max-width: 100%; max-height: 520px; display: block; }
   #progress { background: var(--bg); border-radius: 4px; height: 6px; overflow: hidden; margin-top: 10px; }
   #progress > div { height: 100%; background: var(--accent); width: 0%; transition: width .1s linear; }
-  .file-info {
-    background: var(--panel2); padding: 8px 12px; border-radius: 4px;
-    font-size: 11px; color: var(--muted); margin-bottom: 12px;
-  }
+  .file-info { background: var(--panel2); padding: 8px 12px; border-radius: 4px; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
   .file-info b { color: var(--text); }
-  .tag {
-    display: inline-block; background: var(--border); padding: 2px 8px;
-    border-radius: 3px; font-size: 10px; margin-right: 6px; color: var(--muted);
-  }
-  .asset-row {
-    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
-    background: var(--bg); padding: 8px; border-radius: 4px; border: 1px solid var(--border);
-  }
+  .tag { display: inline-block; background: var(--border); padding: 2px 8px; border-radius: 3px; font-size: 10px; margin-right: 6px; color: var(--muted); }
+  .asset-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; background: var(--bg); padding: 8px; border-radius: 4px; border: 1px solid var(--border); }
   .asset-row span { flex: 1; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .asset-row input[type=file] { font-size: 10px; }
 </style>
@@ -216,7 +156,6 @@ function log(el, msg, cls = '') {
 }
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-/* TABS */
 document.querySelectorAll('nav button').forEach(b => {
   b.addEventListener('click', () => {
     document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
@@ -226,71 +165,13 @@ document.querySelectorAll('nav button').forEach(b => {
 });
 
 /* ═══════════════════════════════════════════════════════════════
-   SCRAPER LOGIC (FIXED)
+   SCRAPER LOGIC (FIXED: BYPASS SPA)
    ═══════════════════════════════════════════════════════════════ */
 async function fetchViaProxy(url, proxy) {
   const target = proxy + encodeURIComponent(url);
   const r = await fetch(target);
   if (!r.ok) throw new Error(`proxy HTTP ${r.status}`);
   return r.text();
-}
-
-function resolveFromHtml(html) {
-  // 1. Cari string mutlak .amproj atau .xml (abaikan thumbnail/gambar)
-  const extRegex = /(https:\/\/[^\s"'<>]+\.(?:amproj|xml))/g;
-  let match;
-  while ((match = extRegex.exec(html)) !== null) {
-    const url = match[1];
-    if (/\.(jpg|jpeg|png|webp|gif)/i.test(url)) continue;
-    return { kind: url.endsWith('.xml') ? 'xml' : 'amproj', url };
-  }
-
-  // 2. Cari di Firebase Storage (abaikan thumbnail)
-  const fbRegex = /(https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]+)/g;
-  while ((match = fbRegex.exec(html)) !== null) {
-    let url = match[1];
-    if (/\.(jpg|jpeg|png|webp|gif)/i.test(url)) continue;
-    if (url.includes('.amproj') || url.includes('.xml')) {
-      url += (url.includes('?') ? '&' : '?') + 'alt=media';
-      return { kind: 'amproj', url };
-    }
-  }
-
-  // 3. Cari di dalam script JSON (__NEXT_DATA__ atau window.state)
-  const jsonRegex = /"(?:url|downloadUrl|src)"\s*:\s*"(https:\/\/[^"]+\.(?:amproj|xml))"/;
-  const jsonMatch = jsonRegex.exec(html);
-  if (jsonMatch) {
-    const url = jsonMatch[1].replace(/\\/g, '');
-    return { kind: url.endsWith('.xml') ? 'xml' : 'amproj', url };
-  }
-
-  // 4. Fallback ke og:video (kadang link project nyempil di sini)
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const ogVideo = doc.querySelector('meta[property="og:video"]');
-  if (ogVideo && ogVideo.content) return { kind: 'amproj', url: ogVideo.content };
-
-  return { kind: 'unknown', url: null };
-}
-
-async function downloadBlob(url, filename, proxy) {
-  const finalUrl = proxy && url.includes('firebasestorage') ? proxy + encodeURIComponent(url) : url;
-  const r = await fetch(finalUrl);
-  if (!r.ok) throw new Error(`download HTTP ${r.status}`);
-  const blob = await r.blob();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = filename;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  return blob.size;
-}
-
-function filenameFromUrl(url, kind) {
-  try {
-    const u = new URL(url);
-    let base = decodeURIComponent(u.pathname.split('/').pop() || 'download');
-    if (!/\.(amproj|xml)$/i.test(base)) base += '.' + (kind === 'amproj' ? 'amproj' : 'xml');
-    return base.replace(/[^\w\-. ]/g, '_').slice(0, 100);
-  } catch { return 'download.' + (kind === 'amproj' ? 'amproj' : 'xml'); }
 }
 
 $('scrape-go').addEventListener('click', async () => {
@@ -302,28 +183,66 @@ $('scrape-go').addEventListener('click', async () => {
 
   for (let i = 0; i < urls.length; i++) {
     const url = urls[i];
-    log(logEl, `[${i + 1}/${urls.length}] Fetching share page...`, 'info');
-    try {
-      const html = await fetchViaProxy(url, proxy);
-      const info = resolveFromHtml(html);
-      if (!info.url) {
-        log(logEl, '  [!] Gagal resolve. Link mungkin private atau bot-protected.', 'warn');
+    log(logEl, `[${i + 1}/${urls.length}] Memproses URL...`, 'info');
+    
+    // Ekstrak User ID dan Project ID dari URL format: /am/share/u/{userId}/p/{projectId}
+    const m = /\/am\/share\/u\/([^\/]+)\/p\/([^\/?]+)/.exec(url);
+    if (!m) {
+        log(logEl, '  [!] Format URL tidak valid. Pastikan link share yang benar.', 'warn');
         continue;
-      }
-      log(logEl, `  Resolved: ${info.kind}`, 'ok');
-      const fname = filenameFromUrl(info.url, info.kind);
-      log(logEl, `  Downloading ${fname}...`, '');
-      const size = await downloadBlob(info.url, fname, proxy);
-      log(logEl, `  Saved: ${(size / 1024).toFixed(1)} KB`, 'ok');
-      
-      const item = document.createElement('div');
-      item.className = 'result-item';
-      item.innerHTML = `<span>${fname}</span><a href="#" data-url="${info.url}" data-fname="${fname}">download ulang</a>`;
-      item.querySelector('a').addEventListener('click', async (e) => {
-        e.preventDefault(); await downloadBlob(info.url, fname, proxy);
-      });
-      resEl.appendChild(item);
-    } catch (err) { log(logEl, `  [x] ${err.message}`, 'err'); }
+    }
+    
+    const userId = m[1];
+    const projectId = m[2];
+    
+    // Susun URL Firebase Storage asli (tempat .amproj disimpan)
+    const baseFirebase = `https://firebasestorage.googleapis.com/v0/b/alight-creative.appspot.com/o/share%2Fu%2F${userId}%2Fp%2F${projectId}%2F`;
+    
+    // Kandidat nama file di dalam folder project
+    const candidates = [
+        { name: `${projectId}.amproj`, url: baseFirebase + 'project.amproj?alt=media' },
+        { name: `${projectId}.xml`, url: baseFirebase + 'project.xml?alt=media' },
+        { name: `${projectId}.zip`, url: baseFirebase + 'project.zip?alt=media' }
+    ];
+
+    let success = false;
+    for (const cand of candidates) {
+        try {
+            log(logEl, `  Mencoba: ${cand.url.split('/').pop()}`, 'info');
+            const target = proxy + encodeURIComponent(cand.url);
+            const r = await fetch(target);
+            
+            // Kalau 404, lanjut coba kandidat berikutnya
+            if (!r.ok) continue; 
+            
+            const blob = await r.blob();
+            // Kalau file HTML (biasanya halaman error/404), lewati
+            if (blob.type === 'text/html' || blob.size < 1000) continue;
+
+            // Kalau berhasil dapet file valid, download
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); 
+            a.download = cand.name;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            
+            log(logEl, `  Berhasil disimpan: ${cand.name} (${(blob.size / 1024).toFixed(1)} KB)`, 'ok');
+            
+            const item = document.createElement('div');
+            item.className = 'result-item';
+            item.innerHTML = `<span>${cand.name}</span> <span style="color:var(--accent2)">✓ Selesai</span>`;
+            resEl.appendChild(item);
+            
+            success = true;
+            break; // Keluar dari loop kandidat kalau udah dapet file beneran
+        } catch (e) {
+            // Abaikan error jaringan sementara, coba kandidat berikutnya
+        }
+    }
+
+    if (!success) {
+        log(logEl, `  [x] Gagal mengambil file. Link mungkin private atau bot-protected.`, 'err');
+    }
     await sleep(400);
   }
   log(logEl, '── done ──', 'info'); $('scrape-go').disabled = false;
@@ -498,7 +417,7 @@ $('render-file').addEventListener('change', async (e) => {
     const srcs = new Set(proj.layers.map(l => l.src).filter(Boolean));
     for (const s of srcs) await loadImage(s);
 
-    // Bikin UI Ganti Gambar
+    // UI Ganti Gambar
     assetList.innerHTML = '';
     if (srcs.size > 0) {
       assetPanel.style.display = 'block';
@@ -509,10 +428,10 @@ $('render-file').addEventListener('change', async (e) => {
         row.querySelector('input').addEventListener('change', async (ev) => {
           const f = ev.target.files[0]; if (!f) return;
           const url = URL.createObjectURL(f);
-          state.assetMap[src] = url; // override mapping
-          await loadImage(src); // reload ke cache
+          state.assetMap[src] = url;
+          await loadImage(src);
           log(logEl, `  Ganti gambar: ${src}`, 'ok');
-          drawFrame(proj, 0); // update preview
+          drawFrame(proj, 0);
         });
         assetList.appendChild(row);
       }
@@ -523,10 +442,8 @@ $('render-file').addEventListener('change', async (e) => {
     ctx = canvas.getContext('2d');
     drawFrame(proj, 0);
 
-    $('render-go').disabled = false;
-    $('render-png').disabled = false;
-    state.loaded = true;
-    statusEl.textContent = 'siap — gambar bisa diganti di atas';
+    $('render-go').disabled = false; $('render-png').disabled = false;
+    state.loaded = true; statusEl.textContent = 'siap — gambar bisa diganti di atas';
     log(logEl, '── siap render ──', 'info');
 
   } catch (err) {
@@ -535,7 +452,7 @@ $('render-file').addEventListener('change', async (e) => {
   }
 });
 
-/* EXPORT PNG (FOTO) */
+/* EXPORT PNG */
 $('render-png').addEventListener('click', () => {
   if (!state.loaded) return;
   const canvas = $('preview');
@@ -562,7 +479,7 @@ $('render-go').addEventListener('click', async () => {
   const proj = state.project;
   const fps = Math.max(1, Math.min(60, parseInt($('render-fps').value) || 30));
   const mime = pickMimeType($('render-format').value);
-  if (!mime) return log(logEl, '[x] Browser tidak support MediaRecorder video', 'err');
+  if (!mime) return log(logEl, '[x] Browser tidak support MediaRecorder', 'err');
 
   log(logEl, `Rendering: ${proj.width}×${proj.height} @ ${fps}fps · ${mime}`, 'info');
   btn.disabled = true; statusEl.textContent = 'rendering...'; progEl.style.width = '0%';
@@ -572,7 +489,6 @@ $('render-go').addEventListener('click', async () => {
   const track = stream.getVideoTracks()[0];
   const chunks = [];
   
-  // Bitrate tinggi buat hasil HD
   const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 20_000_000 });
   recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
   const done = new Promise((res) => { recorder.onstop = res; });
