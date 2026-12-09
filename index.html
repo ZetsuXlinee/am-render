@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AM Kit — Scraper & Renderer</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --panel: #18181f;
+    --panel2: #22222c;
+    --border: #2c2c3a;
+    --text: #e0e0e8;
+    --muted: #808090;
+    --accent: #ff3d6e;
+    --accent2: #00e08a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+  }
+  header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+  }
+  header h1 {
+    font-size: 15px; margin: 0; color: var(--accent);
+    letter-spacing: 1px;
+  }
+  header .sub { color: var(--muted); font-size: 11px; }
+  nav {
+    display: flex; padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  nav button {
+    background: transparent; border: 0; color: var(--muted);
+    padding: 12px 20px; cursor: pointer;
+    font-family: inherit; font-size: 13px;
+    border-bottom: 2px solid transparent;
+    transition: all .15s;
+  }
+  nav button:hover { color: var(--text); }
+  nav button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  main { padding: 20px; max-width: 1200px; }
+  section { display: none; }
+  section.active { display: block; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  input[type=text], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-family: inherit; font-size: 12px;
+    outline: none;
+  }
+  input[type=text]:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+  button.btn {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    padding: 9px 18px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit; font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: filter .15s;
+  }
+  button.btn:hover { filter: brightness(1.15); }
+  button.btn:disabled {
+    opacity: 0.5; cursor: not-allowed; filter: none;
+  }
+  button.btn.alt {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  button.btn.green { background: var(--accent2); color: #0a0a0a; }
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; }
+  .log {
+    background: #08080c;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    max-height: 260px;
+    overflow-y: auto;
+    font-size: 11.5px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .log .ok { color: var(--accent2); }
+  .log .err { color: #ff5577; }
+  .log .info { color: #6ab0ff; }
+  .log .warn { color: #ffcc55; }
+  .result-item {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .result-item a {
+    color: var(--accent2);
+    text-decoration: none;
+    font-size: 12px;
+    word-break: break-all;
+  }
+  .result-item a:hover { text-decoration: underline; }
+  #preview-wrap {
+    position: relative;
+    background: #000;
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 200px;
+  }
+  #preview { max-width: 100%; max-height: 520px; display: block; }
+  #progress {
+    background: var(--bg);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  #progress > div {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width .1s linear;
+  }
+  .file-info {
+    background: var(--panel2);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .file-info b { color: var(--text); }
+  .tag {
+    display: inline-block;
+    background: var(--border);
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    margin-right: 6px;
+    color: var(--muted);
+  }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AM KIT</h1>
+  <span class="sub">scraper + renderer · client-side only</span>
+</header>
+
+<nav>
+  <button data-tab="scraper" class="active">Scraper</button>
+  <button data-tab="renderer">Renderer</button>
+</nav>
+
+<main>
+
+<!-- ═══════════════════════════ SCRAPER ═══════════════════════════ -->
+<section id="scraper" class="active">
+
+  <div class="panel">
+    <label>Share URL(s) — satu per baris</label>
+    <textarea id="scrape-urls" placeholder="https://alightcreative.com/am/share/u/XXX/p/YYY
+https://alightcreative.com/am/share/u/AAA/p/BBB"></textarea>
+    <div class="row" style="margin-top: 12px;">
+      <div>
+        <label>CORS Proxy</label>
+        <select id="scrape-proxy">
+          <option value="https://corsproxy.io/?">corsproxy.io</option>
+          <option value="https://api.allorigins.win/raw?url=">allorigins</option>
+          <option value="https://api.codetabs.com/v1/proxy?quest=">codetabs</option>
+        </select>
+      </div>
+      <div style="flex: 0 0 auto;">
+        <label>&nbsp;</label>
+        <button class="btn" id="scrape-go">Resolve & Download</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <label>Hasil</label>
+    <div id="scrape-results" style="min-height: 40px;"></div>
+  </div>
+
+  <div class="panel">
+    <label>Log</label>
+    <div id="scrape-log" class="log"></div>
+  </div>
+
+</section>
+
+<!-- ══════════════════════════ RENDERER ═══════════════════════════ -->
+<section id="renderer">
+
+  <div class="panel">
+    <label>File project — .xml atau .amproj (ZIP)</label>
+    <input type="file" id="render-file" accept=".xml,.amproj,application/zip,text/xml">
+    <div id="render-info" class="file-info" style="display: none;"></div>
+  </div>
+
+  <div class="panel">
+    <label>Preview & Render</label>
+    <div id="preview-wrap">
+      <canvas id="preview" width="540" height="960"></canvas>
+    </div>
+    <div id="progress"><div></div></div>
+    <div class="row" style="margin-top: 12px;">
+      <div>
+        <label>FPS</label>
+        <input type="text" id="render-fps" value="30">
+      </div>
+      <div>
+        <label>Format</label>
+        <select id="render-format">
+          <option value="auto">auto</option>
+          <option value="video/mp4">mp4 (h264)</option>
+          <option value="video/webm;codecs=vp9">webm (vp9)</option>
+          <option value="video/webm;codecs=vp8">webm (vp8)</option>
+          <option value="video/webm">webm</option>
+        </select>
+      </div>
+      <div style="flex: 0 0 auto;">
+        <label>&nbsp;</label>
+        <button class="btn green" id="render-go" disabled>Render</button>
+      </div>
+    </div>
+    <div id="render-status" style="margin-top: 8px; color: var(--muted); font-size: 11px;"></div>
+  </div>
+
+  <div class="panel">
+    <label>Log</label>
+    <div id="render-log" class="log"></div>
+  </div>
+
+</section>
+
+</main>
+
+<!-- JSZip untuk .amproj -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   UTIL
+   ═══════════════════════════════════════════════════════════════ */
+
+function $(id) { return document.getElementById(id); }
+
+function log(el, msg, cls = '') {
+  const line = document.createElement('div');
+  line.className = cls;
+  line.textContent = msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ═══════════════════════════════════════════════════════════════
+   TABS
+   ═══════════════════════════════════════════════════════════════ */
+
+document.querySelectorAll('nav button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('section').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    $(b.dataset.tab).classList.add('active');
+  });
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   SCRAPER
+   ═══════════════════════════════════════════════════════════════ */
+
+const FIREBASE_RE = /https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/alight-creative\.appspot\.com\/o\/[^\s"'<>]+/;
+const AMPROJ_RE   = /https:\/\/[^\s"'<>]+\.amproj[^\s"'<>]*/;
+const XML_RE      = /https:\/\/[^\s"'<>]+\.xml[^\s"'<>]*/;
+
+async function fetchViaProxy(url, proxy) {
+  const target = proxy + encodeURIComponent(url);
+  const r = await fetch(target);
+  if (!r.ok) throw new Error(`proxy HTTP ${r.status}`);
+  return r.text();
+}
+
+function resolveFromHtml(html) {
+  let m = AMPROJ_RE.exec(html);
+  if (m) return { kind: 'amproj', url: m[0] };
+
+  m = XML_RE.exec(html);
+  if (m) return { kind: 'xml', url: m[0] };
+
+  m = FIREBASE_RE.exec(html);
+  if (m) {
+    let dl = m[0];
+    dl += (dl.includes('?') ? '&' : '?') + 'alt=media';
+    return { kind: 'amproj', url: dl };
+  }
+
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const meta = doc.querySelector('meta[http-equiv="refresh" i]');
+  if (meta) {
+    const content = meta.getAttribute('content') || '';
+    const urlMatch = /url=(.+)/i.exec(content);
+    if (urlMatch) return { kind: 'unknown', url: urlMatch[1].trim() };
+  }
+
+  for (const a of doc.querySelectorAll('a[href]')) {
+    const h = a.getAttribute('href');
+    if (h.endsWith('.amproj') || h.endsWith('.xml')) {
+      return { kind: h.endsWith('.amproj') ? 'amproj' : 'xml', url: h };
+    }
+    if (h.includes('firebasestorage') || h.includes('/download')) {
+      return { kind: 'unknown', url: h };
+    }
+  }
+
+  return { kind: 'unknown', url: null };
+}
+
+async function downloadBlob(url, filename) {
+  // fetch + blob approach biar bisa rename & gak ada masalah redirect
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`download HTTP ${r.status}`);
+  const blob = await r.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return blob.size;
+}
+
+function sanitizeName(s) {
+  return s.replace(/[^\w\-. ]/g, '_').slice(0, 100) || 'preset';
+}
+
+function filenameFromUrl(url, kind) {
+  try {
+    const u = new URL(url);
+    let base = u.pathname.split('/').pop() || 'download';
+    if (!/\.(amproj|xml)$/i.test(base)) {
+      base += '.' + (kind === 'amproj' ? 'amproj' : 'xml');
+    }
+    return sanitizeName(base);
+  } catch {
+    return 'download.' + (kind === 'amproj' ? 'amproj' : 'xml');
+  }
+}
+
+$('scrape-go').addEventListener('click', async () => {
+  const urls = $('scrape-urls').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const proxy = $('scrape-proxy').value;
+  const logEl = $('scrape-log');
+  const resEl = $('scrape-results');
+
+  if (!urls.length) return;
+  logEl.innerHTML = '';
+  resEl.innerHTML = '';
+  $('scrape-go').disabled = true;
+
+  for (let i = 0; i < urls.length; i++) {
+    const url = urls[i];
+    log(logEl, `[${i + 1}/${urls.length}] ${url}`, 'info');
+
+    try {
+      log(logEl, '  fetching share page...', '');
+      const html = await fetchViaProxy(url, proxy);
+
+      const info = resolveFromHtml(html);
+      if (!info.url) {
+        log(logEl, '  [!] gagal resolve download URL (mungkin private / butuh login)', 'warn');
+        continue;
+      }
+      log(logEl, `  resolved: ${info.kind} → ${info.url}`, 'ok');
+
+      const fname = filenameFromUrl(info.url, info.kind);
+      log(logEl, `  downloading ${fname}...`, '');
+      const size = await downloadBlob(info.url, fname);
+      log(logEl, `  saved: ${fname} (${(size / 1024).toFixed(1)} KB)`, 'ok');
+
+      const item = document.createElement('div');
+      item.className = 'result-item';
+      item.innerHTML = `
+        <span>${fname}</span>
+        <a href="#" data-url="${info.url}" data-fname="${fname}">download ulang</a>
+      `;
+      item.querySelector('a').addEventListener('click', async (e) => {
+        e.preventDefault();
+        try { await downloadBlob(info.url, fname); }
+        catch (err) { log(logEl, '  retry err: ' + err.message, 'err'); }
+      });
+      resEl.appendChild(item);
+
+    } catch (err) {
+      log(logEl, `  [x] ${err.message}`, 'err');
+    }
+
+    await sleep(400);
+  }
+
+  log(logEl, '── done ──', 'info');
+  $('scrape-go').disabled = false;
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   RENDERER — model
+   ═══════════════════════════════════════════════════════════════ */
+
+const state = {
+  project: null,      // { width, height, duration, bg, layers }
+  assetMap: {},       // filename -> blobURL
+  loaded: false,
+};
+
+// layer = {
+//   name, start, end, src, color:[r,g,b,a], anchor:[x,y],
+//   position:[kf], scale:[kf], rotation:[kf], opacity:[kf]
+// }
+// kf = { t, value:[...], easing }
+
+/* ═══════════════════════════════════════════════════════════════
+   XML PARSER
+   ═══════════════════════════════════════════════════════════════ */
+
+function childNum(el, tag, def = 0) {
+  if (!el) return def;
+  const c = el.getElementsByTagName(tag)[0];
+  if (!c || !c.textContent) return def;
+  const v = parseFloat(c.textContent);
+  return isNaN(v) ? def : v;
+}
+
+function parseKeyframes(container) {
+  if (!container) return [];
+  const out = [];
+  const kfs = container.getElementsByTagName('keyframe');
+  for (const kf of kfs) {
+    const t = childNum(kf, 't', 0);
+    const vEl = kf.getElementsByTagName('value')[0];
+    let value;
+    if (vEl && vEl.textContent.trim()) {
+      value = vEl.textContent.trim().split(/\s+/).map(Number);
+    } else {
+      value = [childNum(kf, 'x', 0), childNum(kf, 'y', 0)];
+    }
+    const easing = (kf.getAttribute('easing') || 'linear').toLowerCase();
+    out.push({ t, value, easing });
+  }
+  out.sort((a, b) => a.t - b.t);
+  return out;
+}
+
+function parseXML(xmlText) {
+  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+  const err = doc.querySelector('parsererror');
+  if (err) throw new Error('XML parse error: ' + err.textContent.slice(0, 120));
+
+  const root = doc.documentElement;
+
+  const proj = {
+    width:  childNum(root, 'width', 1080),
+    height: childNum(root, 'height', 1920),
+    duration: childNum(root, 'duration', 5),
+    bg: [0, 0, 0, 255],
+    layers: [],
+  };
+
+  const bgEl = root.getElementsByTagName('background')[0];
+  if (bgEl && bgEl.textContent) {
+    const p = bgEl.textContent.trim().split(/\s+/).map(Number);
+    if (p.length === 3) p.push(255);
+    if (p.length >= 4) proj.bg = p.slice(0, 4);
+  }
+
+  const layers = root.getElementsByTagName('layer');
+  for (const lay of layers) {
+    const layer = {
+      name: lay.getAttribute('name') || 'layer',
+      start: childNum(lay, 'start', 0),
+      end:   childNum(lay, 'end', proj.duration),
+      src:   null,
+      color: [255, 255, 255, 255],
+      anchor: [0, 0],
+      position: [], scale: [], rotation: [], opacity: [],
+    };
+
+    const srcEl = lay.getElementsByTagName('src')[0];
+    if (srcEl && srcEl.textContent) layer.src = srcEl.textContent.trim();
+
+    const colEl = lay.getElementsByTagName('color')[0];
+    if (colEl && colEl.textContent) {
+      const p = colEl.textContent.trim().split(/\s+/).map(Number);
+      if (p.length === 3) p.push(255);
+      if (p.length >= 4) layer.color = p.slice(0, 4);
+    }
+
+    const ancEl = lay.getElementsByTagName('anchor')[0];
+    if (ancEl) layer.anchor = [childNum(ancEl, 'x', 0), childNum(ancEl, 'y', 0)];
+
+    const tr = lay.getElementsByTagName('transform')[0];
+    if (tr) {
+      layer.position = parseKeyframes(tr.getElementsByTagName('position')[0]);
+      layer.scale    = parseKeyframes(tr.getElementsByTagName('scale')[0]);
+      layer.rotation = parseKeyframes(tr.getElementsByTagName('rotation')[0]);
+      layer.opacity  = parseKeyframes(tr.getElementsByTagName('opacity')[0]);
+    }
+
+    proj.layers.push(layer);
+  }
+
+  return proj;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EASING + INTERPOLASI
+   ═══════════════════════════════════════════════════════════════ */
+
+function ease(t, kind) {
+  t = Math.max(0, Math.min(1, t));
+  if (kind === 'step') return t < 1 ? 0 : 1;
+  if (kind === 'ease_in')  return t * t;
+  if (kind === 'ease_out') return 1 - (1 - t) ** 2;
+  if (kind === 'ease_in_out') return 3 * t * t - 2 * t * t * t;
+  return t;
+}
+
+function interp(kfs, t, def) {
+  if (!kfs || !kfs.length) return def;
+  if (t <= kfs[0].t) return kfs[0].value;
+  if (t >= kfs[kfs.length - 1].t) return kfs[kfs.length - 1].value;
+
+  for (let i = 0; i < kfs.length - 1; i++) {
+    const a = kfs[i], b = kfs[i + 1];
+    if (t >= a.t && t <= b.t) {
+      const span = b.t - a.t;
+      if (span <= 1e-9) return b.value;
+      let u = (t - a.t) / span;
+      u = ease(u, b.easing);
+      return a.value.map((av, idx) => av + (b.value[idx] - av) * u);
+    }
+  }
+  return kfs[kfs.length - 1].value;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ASSET LOADER
+   ═══════════════════════════════════════════════════════════════ */
+
+const assetImgCache = new Map(); // src -> Image | 'failed'
+
+function loadImage(src) {
+  if (!src) return Promise.resolve(null);
+  if (assetImgCache.has(src)) {
+    const cached = assetImgCache.get(src);
+    if (cached === 'failed') return Promise.resolve(null);
+    if (cached.complete) return Promise.resolve(cached);
+    return new Promise((res) => {
+      cached.onload = () => res(cached);
+      cached.onerror = () => res(null);
+    });
+  }
+
+  // resolve assetMap
+  const resolved = state.assetMap[src] || src;
+  return new Promise((res) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload  = () => { assetImgCache.set(src, img); res(img); };
+    img.onerror = () => { assetImgCache.set(src, 'failed'); res(null); };
+    img.src = resolved;
+  });
+}
+
+async function preloadAllAssets(proj) {
+  const srcs = new Set();
+  for (const l of proj.layers) if (l.src) srcs.add(l.src);
+  let n = 0;
+  for (const s of srcs) {
+    const img = await loadImage(s);
+    if (img) n++;
+  }
+  return { total: srcs.size, loaded: n };
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RENDER FRAME
+   ═══════════════════════════════════════════════════════════════ */
+
+function drawFrame(ctx, proj, t) {
+  const { width: W, height: H, bg } = proj;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = `rgba(${bg[0]},${bg[1]},${bg[2]},${bg[3] / 255})`;
+  ctx.fillRect(0, 0, W, H);
+
+  for (const layer of proj.layers) {
+    if (t < layer.start || t > layer.end) continue;
+
+    const [px, py] = interp(layer.position, t, [W / 2, H / 2]);
+    const [sx, sy] = interp(layer.scale, t, [1, 1]);
+    const rot      = interp(layer.rotation, t, [0])[0] || 0;
+    const alpha    = interp(layer.opacity, t, [1])[0] ?? 1;
+
+    const img = assetImgCache.get(layer.src);
+    const w = img && img !== 'failed' ? img.width  * sx : 200 * sx;
+    const h = img && img !== 'failed' ? img.height * sy : 200 * sy;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.translate(px, py);
+    if (rot) ctx.rotate(-rot * Math.PI / 180);
+
+    if (img && img !== 'failed') {
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    } else {
+      const [r, g, b, a] = layer.color;
+      ctx.fillStyle = `rgba(${r},${g},${b},${a / 255})`;
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+    }
+    ctx.restore();
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FILE INPUT — .xml / .amproj
+   ═══════════════════════════════════════════════════════════════ */
+
+$('render-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const logEl = $('render-log');
+  const infoEl = $('render-info');
+  const statusEl = $('render-status');
+  logEl.innerHTML = '';
+  infoEl.style.display = 'none';
+  $('render-go').disabled = true;
+  state.loaded = false;
+  state.assetMap = {};
+  assetImgCache.clear();
+
+  try {
+    let xmlText = null;
+
+    if (file.name.toLowerCase().endsWith('.xml')) {
+      xmlText = await file.text();
+      log(logEl, `loaded xml: ${file.name} (${xmlText.length} chars)`, 'ok');
+    } else if (file.name.toLowerCase().endsWith('.amproj')) {
+      log(logEl, `unpacking amproj: ${file.name}...`, 'info');
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+
+      // cari xml di dalam zip
+      let xmlFile = null;
+      let projJsonFile = null;
+      for (const name of Object.keys(zip.files)) {
+        const f = zip.files[name];
+        if (f.dir) continue;
+        if (/\.xml$/i.test(name)) xmlFile = f;
+        if (/project\.json$/i.test(name)) projJsonFile = f;
+      }
+
+      // muat semua image assets sebagai blob URL
+      for (const name of Object.keys(zip.files)) {
+        const f = zip.files[name];
+        if (f.dir) continue;
+        if (/\.(png|jpe?g|webp|gif|bmp)$/i.test(name)) {
+          const blob = await f.async('blob');
+          state.assetMap[name] = URL.createObjectURL(blob);
+          const base = name.split('/').pop();
+          state.assetMap[base] = state.assetMap[name];
+        }
+      }
+      log(logEl, `  ${Object.keys(state.assetMap).length} image asset ditemukan`, 'ok');
+
+      if (xmlFile) {
+        xmlText = await xmlFile.async('string');
+        log(logEl, `  xml: ${xmlFile.name}`, 'ok');
+      } else if (projJsonFile) {
+        // fallback: kalau cuma ada project.json, kasih warning
+        const jsonText = await projJsonFile.async('string');
+        log(logEl, `  [!] .amproj tidak berisi .xml, hanya project.json`, 'warn');
+        log(logEl, `  format JSON AM belum didukung di renderer ini — gunakan export XML dari AM`, 'warn');
+        throw new Error('project.json (butuh export XML dari Alight Motion)');
+      } else {
+        throw new Error('file xml tidak ditemukan di dalam .amproj');
+      }
+    } else {
+      throw new Error('format tidak dikenali (harus .xml atau .amproj)');
+    }
+
+    log(logEl, 'parsing...', '');
+    const proj = parseXML(xmlText);
+    state.project = proj;
+
+    log(logEl, `  ${proj.width}×${proj.height}, durasi ${proj.duration}s, ${proj.layers.length} layer`, 'ok');
+
+    infoEl.style.display = 'block';
+    infoEl.innerHTML = `
+      <span class="tag">${file.name}</span>
+      <b>${proj.width}×${proj.height}</b> ·
+      <b>${proj.duration.toFixed(2)}s</b> ·
+      <b>${proj.layers.length}</b> layer
+    `;
+
+    // preload assets
+    log(logEl, 'loading assets...', '');
+    const { total, loaded } = await preloadAllAssets(proj);
+    log(logEl, `  assets: ${loaded}/${total} loaded`, loaded === total ? 'ok' : 'warn');
+
+    // set canvas ukuran sesuai project (diskalakan biar muat preview)
+    const canvas = $('preview');
+    canvas.width = proj.width;
+    canvas.height = proj.height;
+
+    // render frame pertama buat preview
+    const ctx = canvas.getContext('2d');
+    drawFrame(ctx, proj, 0);
+
+    $('render-go').disabled = false;
+    state.loaded = true;
+    statusEl.textContent = 'siap — klik Render';
+    log(logEl, '── siap render ──', 'info');
+
+  } catch (err) {
+    log(logEl, '[x] ' + err.message, 'err');
+    $('render-status').textContent = 'error: ' + err.message;
+  }
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   RENDER → VIDEO
+   ═══════════════════════════════════════════════════════════════ */
+
+function pickMimeType(pref) {
+  if (pref && pref !== 'auto' && MediaRecorder.isTypeSupported(pref)) return pref;
+  const list = [
+    'video/mp4;codecs=avc1.42E01E',
+    'video/mp4',
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm',
+  ];
+  for (const m of list) if (MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+}
+
+$('render-go').addEventListener('click', async () => {
+  const logEl = $('render-log');
+  const statusEl = $('render-status');
+  const progEl = $('progress').firstElementChild;
+  const btn = $('render-go');
+
+  if (!state.loaded || !state.project) return;
+
+  const proj = state.project;
+  const fps = Math.max(1, Math.min(60, parseInt($('render-fps').value) || 30));
+  const wantedMime = $('render-format').value;
+  const mime = pickMimeType(wantedMime);
+
+  if (!mime) {
+    log(logEl, '[x] browser tidak support MediaRecorder video', 'err');
+    return;
+  }
+
+  log(logEl, `render: ${proj.width}×${proj.height} @ ${fps}fps · ${mime}`, 'info');
+  btn.disabled = true;
+  statusEl.textContent = 'rendering...';
+  progEl.style.width = '0%';
+
+  const canvas = $('preview');
+  const ctx = canvas.getContext('2d');
+  canvas.width = proj.width;
+  canvas.height = proj.height;
+
+  // capture stream manual (0 fps → kita yang trigger frame)
+  const stream = canvas.captureStream(0);
+  const track = stream.getVideoTracks()[0];
+
+  const chunks = [];
+  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+  recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+  const done = new Promise((res) => { recorder.onstop = res; });
+
+  recorder.start();
+
+  const totalFrames = Math.max(1, Math.round(proj.duration * fps));
+  const frameMs = 1000 / fps;
+
+  for (let i = 0; i < totalFrames; i++) {
+    const t = i / fps;
+    drawFrame(ctx, proj, t);
+    if (track.requestFrame) track.requestFrame();
+    progEl.style.width = ((i + 1) / totalFrames * 100).toFixed(1) + '%';
+    if (i % 5 === 0) statusEl.textContent = `frame ${i + 1}/${totalFrames}`;
+    // beri jeda agar event loop & recorder bisa proses
+    await sleep(Math.max(1, frameMs * 0.6));
+  }
+
+  recorder.stop();
+  await done;
+  track.stop();
+
+  const blob = new Blob(chunks, { type: mime });
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  const outName = `render_${Date.now()}.${ext}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = outName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+
+  log(logEl, `done: ${outName} (${(blob.size / 1024 / 1024).toFixed(2)} MB)`, 'ok');
+  statusEl.textContent = `selesai — ${outName}`;
+  progEl.style.width = '100%';
+  btn.disabled = false;
+});
+</script>
+
+</body>
+</html>
