@@ -65,7 +65,6 @@
 </nav>
 
 <main>
-<!-- ═══════════════════════════ SCRAPER ═══════════════════════════ -->
 <section id="scraper" class="active">
   <div class="panel">
     <label>Share URL(s) — satu per baris</label>
@@ -95,7 +94,6 @@
   </div>
 </section>
 
-<!-- ══════════════════════════ RENDERER ═══════════════════════════ -->
 <section id="renderer">
   <div class="panel">
     <label>File project — .xml atau .amproj (ZIP)</label>
@@ -165,13 +163,28 @@ document.querySelectorAll('nav button').forEach(b => {
 });
 
 /* ═══════════════════════════════════════════════════════════════
-   SCRAPER LOGIC (FIXED: BYPASS SPA)
+   SCRAPER LOGIC (REAL HTML PARSING)
    ═══════════════════════════════════════════════════════════════ */
 async function fetchViaProxy(url, proxy) {
   const target = proxy + encodeURIComponent(url);
   const r = await fetch(target);
   if (!r.ok) throw new Error(`proxy HTTP ${r.status}`);
   return r.text();
+}
+
+function extractUrlsFromObj(obj) {
+    let urls = [];
+    for (let key in obj) {
+        if (typeof obj[key] === 'string' && obj[key].startsWith('http')) {
+            const u = obj[key].replace(/\\/g, ''); // Hapus escape backslash
+            if (u.includes('.amproj') || u.includes('.xml')) {
+                urls.push(u);
+            }
+        } else if (typeof obj[key] === 'object' && obj[key] !== null) {
+            urls = urls.concat(extractUrlsFromObj(obj[key]));
+        }
+    }
+    return urls;
 }
 
 $('scrape-go').addEventListener('click', async () => {
@@ -183,65 +196,73 @@ $('scrape-go').addEventListener('click', async () => {
 
   for (let i = 0; i < urls.length; i++) {
     const url = urls[i];
-    log(logEl, `[${i + 1}/${urls.length}] Memproses URL...`, 'info');
+    log(logEl, `[${i + 1}/${urls.length}] Mengambil halaman...`, 'info');
     
-    // Ekstrak User ID dan Project ID dari URL format: /am/share/u/{userId}/p/{projectId}
-    const m = /\/am\/share\/u\/([^\/]+)\/p\/([^\/?]+)/.exec(url);
-    if (!m) {
-        log(logEl, '  [!] Format URL tidak valid. Pastikan link share yang benar.', 'warn');
-        continue;
-    }
-    
-    const userId = m[1];
-    const projectId = m[2];
-    
-    // Susun URL Firebase Storage asli (tempat .amproj disimpan)
-    const baseFirebase = `https://firebasestorage.googleapis.com/v0/b/alight-creative.appspot.com/o/share%2Fu%2F${userId}%2Fp%2F${projectId}%2F`;
-    
-    // Kandidat nama file di dalam folder project
-    const candidates = [
-        { name: `${projectId}.amproj`, url: baseFirebase + 'project.amproj?alt=media' },
-        { name: `${projectId}.xml`, url: baseFirebase + 'project.xml?alt=media' },
-        { name: `${projectId}.zip`, url: baseFirebase + 'project.zip?alt=media' }
-    ];
+    try {
+        const html = await fetchViaProxy(url, proxy);
+        let targetUrl = null;
 
-    let success = false;
-    for (const cand of candidates) {
-        try {
-            log(logEl, `  Mencoba: ${cand.url.split('/').pop()}`, 'info');
-            const target = proxy + encodeURIComponent(cand.url);
-            const r = await fetch(target);
-            
-            // Kalau 404, lanjut coba kandidat berikutnya
-            if (!r.ok) continue; 
-            
-            const blob = await r.blob();
-            // Kalau file HTML (biasanya halaman error/404), lewati
-            if (blob.type === 'text/html' || blob.size < 1000) continue;
-
-            // Kalau berhasil dapet file valid, download
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob); 
-            a.download = cand.name;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-            
-            log(logEl, `  Berhasil disimpan: ${cand.name} (${(blob.size / 1024).toFixed(1)} KB)`, 'ok');
-            
-            const item = document.createElement('div');
-            item.className = 'result-item';
-            item.innerHTML = `<span>${cand.name}</span> <span style="color:var(--accent2)">✓ Selesai</span>`;
-            resEl.appendChild(item);
-            
-            success = true;
-            break; // Keluar dari loop kandidat kalau udah dapet file beneran
-        } catch (e) {
-            // Abaikan error jaringan sementara, coba kandidat berikutnya
+        // 1. Coba parse dari JSON Next.js
+        const nextDataMatch = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+        if (nextDataMatch) {
+            try {
+                const json = JSON.parse(nextDataMatch[1]);
+                const found = extractUrlsFromObj(json);
+                if (found.length > 0) targetUrl = found[0];
+            } catch (e) { /* Abaikan error JSON */ }
         }
-    }
 
-    if (!success) {
-        log(logEl, `  [x] Gagal mengambil file. Link mungkin private atau bot-protected.`, 'err');
+        // 2. Fallback: Cari URL Firebase di HTML mentah
+        if (!targetUrl) {
+            const fbRegex = /(https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]+)/g;
+            let match;
+            while ((match = fbRegex.exec(html)) !== null) {
+                let u = match[1].replace(/\\/g, '');
+                // Skip thumbnail / gambar
+                if (/\.(jpg|jpeg|png|webp|gif)/i.test(u) || u.includes('thumb')) continue;
+                targetUrl = u;
+                break;
+            }
+        }
+
+        if (!targetUrl) {
+            log(logEl, '  [x] Gagal menemukan link file project di dalam halaman.', 'err');
+            continue;
+        }
+
+        // Bersihkan URL Firebase biar bisa didownload
+        if (targetUrl.includes('firebasestorage') && !targetUrl.includes('alt=media')) {
+            targetUrl += (targetUrl.includes('?') ? '&' : '?') + 'alt=media';
+        }
+
+        log(logEl, `  Link ditemukan! Mengunduh...`, 'ok');
+        
+        const m = /\/am\/share\/u\/([^\/]+)\/p\/([^\/?]+)/.exec(url);
+        const projectId = m ? m[2] : 'project';
+        const isXml = targetUrl.includes('.xml');
+        const fname = isXml ? `${projectId}.xml` : `${projectId}.amproj`;
+
+        const finalProxyUrl = proxy + encodeURIComponent(targetUrl);
+        const r = await fetch(finalProxyUrl);
+        if (!r.ok) throw new Error(`download HTTP ${r.status}`);
+        const blob = await r.blob();
+
+        if (blob.size < 100 || blob.type === 'text/html') throw new Error('File corrupt / bukan amproj');
+
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = fname;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        
+        log(logEl, `  Berhasil disimpan: ${fname} (${(blob.size / 1024).toFixed(1)} KB)`, 'ok');
+        
+        const item = document.createElement('div');
+        item.className = 'result-item';
+        item.innerHTML = `<span>${fname}</span> <span style="color:var(--accent2)">✓ Sukses</span>`;
+        resEl.appendChild(item);
+
+    } catch (err) {
+        log(logEl, `  [x] ${err.message}`, 'err');
     }
     await sleep(400);
   }
@@ -373,7 +394,6 @@ function drawFrame(proj, t) {
   }
 }
 
-/* FILE UPLOAD & ASSET REPLACER UI */
 $('render-file').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -413,11 +433,9 @@ $('render-file').addEventListener('change', async (e) => {
     infoEl.style.display = 'block';
     infoEl.innerHTML = `<span class="tag">${file.name}</span> <b>${proj.width}×${proj.height}</b> · <b>${proj.duration.toFixed(2)}s</b> · <b>${proj.layers.length}</b> layer`;
 
-    // Preload assets awal
     const srcs = new Set(proj.layers.map(l => l.src).filter(Boolean));
     for (const s of srcs) await loadImage(s);
 
-    // UI Ganti Gambar
     assetList.innerHTML = '';
     if (srcs.size > 0) {
       assetPanel.style.display = 'block';
@@ -443,7 +461,7 @@ $('render-file').addEventListener('change', async (e) => {
     drawFrame(proj, 0);
 
     $('render-go').disabled = false; $('render-png').disabled = false;
-    state.loaded = true; statusEl.textContent = 'siap — gambar bisa diganti di atas';
+    state.loaded = true; statusEl.textContent = 'siap';
     log(logEl, '── siap render ──', 'info');
 
   } catch (err) {
@@ -452,7 +470,6 @@ $('render-file').addEventListener('change', async (e) => {
   }
 });
 
-/* EXPORT PNG */
 $('render-png').addEventListener('click', () => {
   if (!state.loaded) return;
   const canvas = $('preview');
@@ -463,7 +480,6 @@ $('render-png').addEventListener('click', () => {
   log($('render-log'), 'Frame PNG disimpan.', 'ok');
 });
 
-/* EXPORT VIDEO HD */
 function pickMimeType(pref) {
   if (pref && MediaRecorder.isTypeSupported(pref)) return pref;
   const list = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
@@ -481,7 +497,7 @@ $('render-go').addEventListener('click', async () => {
   const mime = pickMimeType($('render-format').value);
   if (!mime) return log(logEl, '[x] Browser tidak support MediaRecorder', 'err');
 
-  log(logEl, `Rendering: ${proj.width}×${proj.height} @ ${fps}fps · ${mime}`, 'info');
+  log(logEl, `Rendering...`, 'info');
   btn.disabled = true; statusEl.textContent = 'rendering...'; progEl.style.width = '0%';
 
   const canvas = $('preview');
@@ -501,7 +517,6 @@ $('render-go').addEventListener('click', async () => {
     drawFrame(proj, i / fps);
     if (track.requestFrame) track.requestFrame();
     progEl.style.width = ((i + 1) / totalFrames * 100).toFixed(1) + '%';
-    if (i % 5 === 0) statusEl.textContent = `frame ${i + 1}/${totalFrames}`;
     await sleep(Math.max(1, frameMs * 0.5));
   }
 
@@ -515,7 +530,7 @@ $('render-go').addEventListener('click', async () => {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 
   log(logEl, `Done: ${outName} (${(blob.size / 1024 / 1024).toFixed(2)} MB)`, 'ok');
-  statusEl.textContent = `selesai — ${outName}`; progEl.style.width = '100%'; btn.disabled = false;
+  statusEl.textContent = `selesai`; progEl.style.width = '100%'; btn.disabled = false;
 });
 </script>
 </body>
