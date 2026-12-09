@@ -209,6 +209,7 @@ https://alightcreative.com/am/share/u/AAA/p/BBB"></textarea>
       <div>
         <label>CORS Proxy</label>
         <select id="scrape-proxy">
+          <option value="/api/proxy?url=">self-hosted (api/proxy)</option>
           <option value="https://corsproxy.io/?">corsproxy.io</option>
           <option value="https://api.allorigins.win/raw?url=">allorigins</option>
           <option value="https://api.codetabs.com/v1/proxy?quest=">codetabs</option>
@@ -280,7 +281,6 @@ https://alightcreative.com/am/share/u/AAA/p/BBB"></textarea>
 
 </main>
 
-<!-- JSZip untuk .amproj -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
 <script>
@@ -363,9 +363,11 @@ function resolveFromHtml(html) {
   return { kind: 'unknown', url: null };
 }
 
-async function downloadBlob(url, filename) {
-  // fetch + blob approach biar bisa rename & gak ada masalah redirect
-  const r = await fetch(url);
+async function downloadBlob(url, filename, proxy) {
+  const finalUrl = proxy && url.includes('firebasestorage')
+    ? proxy + encodeURIComponent(url)
+    : url;
+  const r = await fetch(finalUrl);
   if (!r.ok) throw new Error(`download HTTP ${r.status}`);
   const blob = await r.blob();
   const a = document.createElement('a');
@@ -386,6 +388,7 @@ function filenameFromUrl(url, kind) {
   try {
     const u = new URL(url);
     let base = u.pathname.split('/').pop() || 'download';
+    base = decodeURIComponent(base);
     if (!/\.(amproj|xml)$/i.test(base)) {
       base += '.' + (kind === 'amproj' ? 'amproj' : 'xml');
     }
@@ -416,14 +419,15 @@ $('scrape-go').addEventListener('click', async () => {
 
       const info = resolveFromHtml(html);
       if (!info.url) {
-        log(logEl, '  [!] gagal resolve download URL (mungkin private / butuh login)', 'warn');
+        log(logEl, '  [!] gagal resolve download URL (private / butuh login)', 'warn');
         continue;
       }
-      log(logEl, `  resolved: ${info.kind} → ${info.url}`, 'ok');
+      log(logEl, `  resolved: ${info.kind}`, 'ok');
+      log(logEl, `  url: ${info.url.slice(0, 120)}${info.url.length > 120 ? '…' : ''}`, '');
 
       const fname = filenameFromUrl(info.url, info.kind);
       log(logEl, `  downloading ${fname}...`, '');
-      const size = await downloadBlob(info.url, fname);
+      const size = await downloadBlob(info.url, fname, proxy);
       log(logEl, `  saved: ${fname} (${(size / 1024).toFixed(1)} KB)`, 'ok');
 
       const item = document.createElement('div');
@@ -434,7 +438,7 @@ $('scrape-go').addEventListener('click', async () => {
       `;
       item.querySelector('a').addEventListener('click', async (e) => {
         e.preventDefault();
-        try { await downloadBlob(info.url, fname); }
+        try { await downloadBlob(info.url, fname, proxy); }
         catch (err) { log(logEl, '  retry err: ' + err.message, 'err'); }
       });
       resEl.appendChild(item);
@@ -455,16 +459,10 @@ $('scrape-go').addEventListener('click', async () => {
    ═══════════════════════════════════════════════════════════════ */
 
 const state = {
-  project: null,      // { width, height, duration, bg, layers }
-  assetMap: {},       // filename -> blobURL
+  project: null,
+  assetMap: {},
   loaded: false,
 };
-
-// layer = {
-//   name, start, end, src, color:[r,g,b,a], anchor:[x,y],
-//   position:[kf], scale:[kf], rotation:[kf], opacity:[kf]
-// }
-// kf = { t, value:[...], easing }
 
 /* ═══════════════════════════════════════════════════════════════
    XML PARSER
@@ -560,7 +558,7 @@ function parseXML(xmlText) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   EASING + INTERPOLASI
+   EASING
    ═══════════════════════════════════════════════════════════════ */
 
 function ease(t, kind) {
@@ -594,7 +592,7 @@ function interp(kfs, t, def) {
    ASSET LOADER
    ═══════════════════════════════════════════════════════════════ */
 
-const assetImgCache = new Map(); // src -> Image | 'failed'
+const assetImgCache = new Map();
 
 function loadImage(src) {
   if (!src) return Promise.resolve(null);
@@ -608,7 +606,6 @@ function loadImage(src) {
     });
   }
 
-  // resolve assetMap
   const resolved = state.assetMap[src] || src;
   return new Promise((res) => {
     const img = new Image();
@@ -670,7 +667,7 @@ function drawFrame(ctx, proj, t) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   FILE INPUT — .xml / .amproj
+   FILE INPUT
    ═══════════════════════════════════════════════════════════════ */
 
 $('render-file').addEventListener('change', async (e) => {
@@ -697,7 +694,6 @@ $('render-file').addEventListener('change', async (e) => {
       log(logEl, `unpacking amproj: ${file.name}...`, 'info');
       const zip = await JSZip.loadAsync(await file.arrayBuffer());
 
-      // cari xml di dalam zip
       let xmlFile = null;
       let projJsonFile = null;
       for (const name of Object.keys(zip.files)) {
@@ -707,7 +703,6 @@ $('render-file').addEventListener('change', async (e) => {
         if (/project\.json$/i.test(name)) projJsonFile = f;
       }
 
-      // muat semua image assets sebagai blob URL
       for (const name of Object.keys(zip.files)) {
         const f = zip.files[name];
         if (f.dir) continue;
@@ -724,11 +719,9 @@ $('render-file').addEventListener('change', async (e) => {
         xmlText = await xmlFile.async('string');
         log(logEl, `  xml: ${xmlFile.name}`, 'ok');
       } else if (projJsonFile) {
-        // fallback: kalau cuma ada project.json, kasih warning
-        const jsonText = await projJsonFile.async('string');
         log(logEl, `  [!] .amproj tidak berisi .xml, hanya project.json`, 'warn');
-        log(logEl, `  format JSON AM belum didukung di renderer ini — gunakan export XML dari AM`, 'warn');
-        throw new Error('project.json (butuh export XML dari Alight Motion)');
+        log(logEl, `  export XML dari Alight Motion dulu`, 'warn');
+        throw new Error('project.json (butuh export XML)');
       } else {
         throw new Error('file xml tidak ditemukan di dalam .amproj');
       }
@@ -750,17 +743,14 @@ $('render-file').addEventListener('change', async (e) => {
       <b>${proj.layers.length}</b> layer
     `;
 
-    // preload assets
     log(logEl, 'loading assets...', '');
     const { total, loaded } = await preloadAllAssets(proj);
     log(logEl, `  assets: ${loaded}/${total} loaded`, loaded === total ? 'ok' : 'warn');
 
-    // set canvas ukuran sesuai project (diskalakan biar muat preview)
     const canvas = $('preview');
     canvas.width = proj.width;
     canvas.height = proj.height;
 
-    // render frame pertama buat preview
     const ctx = canvas.getContext('2d');
     drawFrame(ctx, proj, 0);
 
@@ -820,7 +810,6 @@ $('render-go').addEventListener('click', async () => {
   canvas.width = proj.width;
   canvas.height = proj.height;
 
-  // capture stream manual (0 fps → kita yang trigger frame)
   const stream = canvas.captureStream(0);
   const track = stream.getVideoTracks()[0];
 
@@ -841,7 +830,6 @@ $('render-go').addEventListener('click', async () => {
     if (track.requestFrame) track.requestFrame();
     progEl.style.width = ((i + 1) / totalFrames * 100).toFixed(1) + '%';
     if (i % 5 === 0) statusEl.textContent = `frame ${i + 1}/${totalFrames}`;
-    // beri jeda agar event loop & recorder bisa proses
     await sleep(Math.max(1, frameMs * 0.6));
   }
 
